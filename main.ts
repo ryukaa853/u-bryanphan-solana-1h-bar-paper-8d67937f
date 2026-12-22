@@ -239,7 +239,10 @@ await runBars({
     if (bar >= 62 && filledTrades < MIN_FILLS) {
       const priced = symbols.filter((s) => state.close(s) !== null);
       if (priced.length > 0) {
-        const symbol = priced[0];
+        // Deepest pool first: the floor order should pay the least impact.
+        const depthOf = (s: string): bigint =>
+          (state.depthAt(s) ?? []).reduce((a, d) => (d < a ? d : a), 2n ** 64n);
+        const symbol = [...priced].sort((a, b) => (depthOf(b) > depthOf(a) ? 1 : -1))[0];
         const held = state.positions.get(symbol);
         if (held && held.qty > 0n && bar % 2 === 1) {
           const qty = held.qty / 4n;
